@@ -193,6 +193,13 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
             new_child.style['max_height'] = Dimension(inf, 'px')
             if new_child.style['width'] == 'auto':
                 new_child_width = max_content_width(context, new_child)
+                if main == 'height':
+                    # Measure the content height at the fit-content width, as the
+                    # item can't be wider than the flex container.
+                    outer_extra = new_child_width - max_content_width(
+                        context, new_child, outer=False)
+                    new_child_width = (
+                        min(new_child_width, parent_box.width) - outer_extra)
                 new_child.style['width'] = Dimension(new_child_width, 'px')
             new_child = block.block_level_layout(
                 context, new_child, bottom_space, child_skip_stack, parent_box,
