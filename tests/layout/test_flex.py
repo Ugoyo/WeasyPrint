@@ -2191,3 +2191,26 @@ def test_flex_column_item_width():
     assert div.height == 4
     line1, line2 = div.children
     assert section.height == 4
+
+
+@assert_no_logs
+def test_flex_column_item_min_height():
+    # The automatic minimum height of a column flex item is the height of its
+    # content laid out at the width of the item, not at its max-content width.
+    page, = render_pages('''
+      <style>
+        @page { size: 20px }
+        body { font: 2px/1 weasyprint }
+        article { display: flex; flex-direction: column; width: 4px }
+        section { display: flex; flex-direction: column; flex: 1 }
+      </style>
+      <article><section><div>a b</div><div>c</div></section></article>
+    ''')
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    section, = article.children
+    div1, div2 = section.children
+    assert div1.height == 4
+    assert div2.position_y == 4
+    assert section.height == 6
