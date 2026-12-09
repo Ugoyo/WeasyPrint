@@ -2126,3 +2126,30 @@ def test_grid_split_float_child():
     assert article.position_y == 0
     assert article.height == 4
     div1, div2 = article.children
+
+
+@assert_no_logs
+def test_grid_flex_item_break():
+    # Items of a flex item that don't fit in the page are rendered on the next page.
+    page1, page2 = render_pages('''
+      <style>
+        @page { size: 10px }
+        article { display: grid }
+        section { display: flex; flex-direction: column }
+        div { height: 4px }
+      </style>
+      <div style="height: 7px"></div>
+      <article><section><div></div><div></div></section></article>
+    ''')
+    html, = page1.children
+    body, = html.children
+    _, article = body.children
+    section, = article.children
+    assert not section.children
+    html, = page2.children
+    body, = html.children
+    article, = body.children
+    section, = article.children
+    div1, div2 = section.children
+    assert div1.position_y == 0
+    assert div2.position_y == 4

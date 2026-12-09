@@ -907,6 +907,13 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
                     absolute_boxes, fixed_boxes, adjoining_margins=[],
                     first_letter_style=None, first_line_style=None, discard=discard,
                     max_lines=None)[:3]
+                if new_child is not None and main == 'height' and not page_is_empty:
+                    # Break before items that don't fit in the page and can't be
+                    # broken, as in block containers.
+                    new_position_y = new_child.position_y + new_child.margin_height()
+                    if (child_resume_at is None and
+                            context.overflows_page(bottom_space, new_position_y)):
+                        new_child = None
                 if new_child is None:
                     if resume_at:
                         resume_index, = resume_at

@@ -2165,3 +2165,27 @@ def test_flex_float_gap():
     assert div1.width == div2.width == 6
     assert div1.position_x == 0
     assert div2.position_x == 7
+
+
+@assert_no_logs
+def test_flex_column_break_before_item():
+    # Items that don't fit in the page are rendered on the next page.
+    page1, page2 = render_pages('''
+      <style>
+        @page { size: 10px }
+        article { display: flex; flex-direction: column }
+        div { height: 4px }
+      </style>
+      <article><div></div><div></div><div></div></article>
+    ''')
+    html, = page1.children
+    body, = html.children
+    article, = body.children
+    div1, div2 = article.children
+    assert div1.position_y == 0
+    assert div2.position_y == 4
+    html, = page2.children
+    body, = html.children
+    article, = body.children
+    div3, = article.children
+    assert div3.position_y == 0
