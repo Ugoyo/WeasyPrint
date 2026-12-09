@@ -85,6 +85,10 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
     # 3 Determine the flex base size and hypothetical main size of each item.
     parent_box = box.copy()
     percent.resolve_percentages(parent_box, containing_block)
+    if box.is_flex_item and box.width != 'auto':
+        # Keep the width set by the parent flex container, instead of the one
+        # given by the style, so that children are laid out at their final width.
+        parent_box.width = box.width
     parent_box.remove_decoration(start=not is_start, end=False)
     block.block_level_width(parent_box, containing_block)
     children = sorted(box.children, key=lambda item: item.style['order'])

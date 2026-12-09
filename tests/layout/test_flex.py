@@ -2165,3 +2165,29 @@ def test_flex_float_gap():
     assert div1.width == div2.width == 6
     assert div1.position_x == 0
     assert div2.position_x == 7
+
+
+@assert_no_logs
+def test_flex_column_item_width():
+    # The column flex container is a flex item: its children are laid out at
+    # the width given by its parent, not at the width given by its style.
+    page, = render_pages('''
+      <style>
+        @page { size: 20px }
+        body { font: 2px/1 weasyprint }
+        article { display: flex; width: 10px }
+        aside { width: 2px; padding: 0 1px }
+        section { flex: 1; display: flex; flex-direction: column; padding: 0 1px }
+      </style>
+      <article><aside></aside><section><div>a b</div></section></article>
+    ''')
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    aside, section = article.children
+    assert section.width == 4
+    div, = section.children
+    assert div.width == 4
+    assert div.height == 4
+    line1, line2 = div.children
+    assert section.height == 4
