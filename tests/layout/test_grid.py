@@ -2130,7 +2130,7 @@ def test_grid_split_float_child():
 
 @assert_no_logs
 def test_grid_flex_item_break():
-    # Items of a flex item that don't fit in the page are rendered on the next page.
+    # The grid is rendered on the next page, as its item has no content that fits.
     page1, page2 = render_pages('''
       <style>
         @page { size: 10px }
@@ -2143,9 +2143,7 @@ def test_grid_flex_item_break():
     ''')
     html, = page1.children
     body, = html.children
-    _, article = body.children
-    section, = article.children
-    assert not section.children
+    div, = body.children
     html, = page2.children
     body, = html.children
     article, = body.children
@@ -2153,3 +2151,4 @@ def test_grid_flex_item_break():
     div1, div2 = section.children
     assert div1.position_y == 0
     assert div2.position_y == 4
+

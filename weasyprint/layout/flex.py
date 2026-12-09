@@ -898,6 +898,7 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
     box = box.copy_with_children(
         [child for child in children if child.is_absolutely_positioned()])
     child_skip_stack = skip_stack
+    original_page_is_empty = page_is_empty
     for line in flex_lines:
         for index, child in line:
             if child.is_flex_item:
@@ -938,6 +939,13 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
             child_skip_stack = None
         if resume_at:
             break
+
+    if resume_at and is_start and not original_page_is_empty:
+        if not any(child.is_flex_item for child in box.children):
+            # No item fits in the page, break before the flex container, as in
+            # block containers.
+            context.finish_flex_formatting_context()
+            return None, None, {'break': 'any', 'page': None}, [], False
 
     if original_box_height != 'auto':
         # Don’t resume if flex items overflow flex container bottom.
