@@ -10,7 +10,12 @@ from .flex import flex_layout
 from .float import avoid_collisions, float_layout, get_clearance
 from .grid import grid_layout
 from .inline import iter_line_boxes
-from .percent import percentage, resolve_percentages, resolve_position_percentages
+from .percent import (
+    aspect_ratio_height,
+    percentage,
+    resolve_percentages,
+    resolve_position_percentages,
+)
 from .replaced import block_replaced_box_layout
 from .table import table_layout, table_wrapper_width
 
@@ -668,6 +673,12 @@ def block_container_layout(context, box, bottom_space, skip_stack, page_is_empty
     if box.establishes_formatting_context():
         context.create_block_formatting_context(box)
 
+    # The height given by aspect-ratio is definite, but the content can make the box
+    # taller, see https://drafts.csswg.org/css-sizing-4/#aspect-ratio-minimum.
+    ratio_height = aspect_ratio_height(box)
+    if ratio_height is not None:
+        box.height = ratio_height
+
     # TODO: merge this with _in_flow_layout, flex_layout…
     is_start = skip_stack is None
     box.remove_decoration(start=not is_start, end=False)
@@ -882,6 +893,10 @@ def block_container_layout(context, box, bottom_space, skip_stack, page_is_empty
 
     if new_box.height == 'auto':
         new_box.height = max(0, position_y - new_box.content_box_y())
+    elif ratio_height is not None and new_box.style['min_height'] == 'auto':
+        if new_box.style['overflow'] == 'visible':
+            new_box.height = max(
+                new_box.height, position_y - new_box.content_box_y())
 
     if new_box.style['position'] == 'relative':
         # New containing block, resolve the layout of the absolute descendants

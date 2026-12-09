@@ -1403,3 +1403,33 @@ def test_box_shadow(rule, value):
 ])
 def test_box_shadow_invalid(rule):
     assert_invalid(f'box-shadow: {rule}')
+
+
+@assert_no_logs
+@pytest.mark.parametrize(('rule', 'value'), [
+    ('auto', ('auto', None)),
+    ('2', (None, 2)),
+    ('16 / 9', (None, 16 / 9)),
+    ('1/2', (None, 0.5)),
+    ('auto 4/2', ('auto', 2)),
+    ('3 auto', ('auto', 3)),
+    ('0', (None, 0)),
+    ('1 / 0', (None, 0)),
+])
+def test_aspect_ratio(rule, value):
+    assert get_value(f'aspect-ratio: {rule}') == value
+
+
+@assert_no_logs
+@pytest.mark.parametrize('rule', [
+    'auto auto',
+    '1 2',
+    '1 /',
+    '/ 2',
+    '-1',
+    '1 / -2',
+    '2px',
+    'none',
+])
+def test_aspect_ratio_invalid(rule):
+    assert_invalid(f'aspect-ratio: {rule}')

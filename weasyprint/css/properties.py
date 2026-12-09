@@ -196,6 +196,9 @@ INITIAL_VALUES = {
     'min_width': 'auto',
     'width': 'auto',
 
+    # Sizing 4 (WD): https://www.w3.org/TR/css-sizing-4/
+    'aspect_ratio': ('auto', None),
+
     # Logical Properties and Values 1 (WD): https://www.w3.org/TR/css-logical-1/
     'block_size': 'auto',
     'inline_size': 'auto',

@@ -7,7 +7,7 @@ from math import inf
 from ..css.properties import Dimension
 from ..formatting_structure import boxes
 from ..logger import LOGGER
-from .percent import percentage, resolve_percentages
+from .percent import aspect_ratio_height, percentage, resolve_percentages
 from .preferred import max_content_width, min_content_width
 from .table import find_in_flow_baseline
 
@@ -648,6 +648,8 @@ def grid_layout(context, box, bottom_space, skip_stack, containing_block,
     if box.width == 'auto':
         # TODO: Calculate max-width.
         box.width = containing_block.width
+    if (ratio_height := aspect_ratio_height(box)) is not None:
+        box.height = ratio_height
 
     rows = _get_template_tracks(
         box.style['grid_template_rows'], box.height, row_gap, box.style)

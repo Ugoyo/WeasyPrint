@@ -2126,3 +2126,23 @@ def test_grid_split_float_child():
     assert article.position_y == 0
     assert article.height == 4
     div1, div2 = article.children
+
+
+@assert_no_logs
+def test_grid_aspect_ratio():
+    page, = render_pages('''
+      <style>@page { size: 100px }</style>
+      <article style="display: grid; width: 40px; aspect-ratio: 4;
+                      grid-template-rows: 1fr 1fr">
+        <div></div>
+        <div></div>
+      </article>
+    ''')
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    assert article.width == 40
+    assert article.height == 10
+    div1, div2 = article.children
+    assert div1.height == div2.height == 5
+    assert div2.position_y == 5

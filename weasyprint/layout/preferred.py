@@ -17,7 +17,7 @@ from ..css.functions import check_math
 from ..css.validation import validate_non_shorthand
 from ..formatting_structure import boxes
 from ..text.line_break import can_break_text, split_first_line
-from .replaced import default_image_sizing
+from .replaced import default_image_sizing, replaced_intrinsic_size
 
 
 def shrink_to_fit(context, box, available_content_width):
@@ -147,8 +147,7 @@ def min_max(box, width):
         max_width = max_width.value
 
     if isinstance(box, boxes.ReplacedBox):
-        _, _, ratio = box.replacement.get_intrinsic_size(
-            1, box.style['font_size'])
+        _, _, ratio = replaced_intrinsic_size(box)
         if ratio is not None:
             min_height = box.style['min_height']
             max_height = box.style['max_height']
@@ -729,10 +728,8 @@ def replaced_min_content_width(box, outer=True):
             # See https://drafts.csswg.org/css-sizing/#intrinsic-contribution
             width = 0
         else:
-            image = box.replacement
             intrinsic_width, intrinsic_height, intrinsic_ratio = (
-                image.get_intrinsic_size(
-                    box.style['image_resolution'], box.style['font_size']))
+                replaced_intrinsic_size(box))
             width, _ = default_image_sizing(
                 intrinsic_width, intrinsic_height, intrinsic_ratio, 'auto',
                 height, default_width=0, default_height=0)
@@ -755,10 +752,8 @@ def replaced_max_content_width(box, outer=True):
         else:
             assert height.unit.lower() == 'px'
             height = height.value
-        image = box.replacement
         intrinsic_width, intrinsic_height, intrinsic_ratio = (
-            image.get_intrinsic_size(
-                box.style['image_resolution'], box.style['font_size']))
+            replaced_intrinsic_size(box))
         width, _ = default_image_sizing(
             intrinsic_width, intrinsic_height, intrinsic_ratio, 'auto', height,
             default_width=300, default_height=150)

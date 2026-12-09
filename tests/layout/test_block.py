@@ -1120,3 +1120,59 @@ def test_min_max_rtl():
     assert div2.position_y == 4
     assert div2.height == 4
     assert div2.width == 3
+
+
+@assert_no_logs
+@pytest.mark.parametrize(('style', 'width', 'height'), [
+    ('width: 40px; aspect-ratio: 2', 40, 20),
+    ('width: 40px; aspect-ratio: 2 / 1', 40, 20),
+    ('aspect-ratio: 1 / 2', 100, 200),
+    ('width: 40px; aspect-ratio: auto 4', 40, 10),
+    ('width: 40px; height: 5px; aspect-ratio: 2', 40, 5),
+    ('width: 40px; aspect-ratio: 2; max-height: 15px', 40, 15),
+    ('width: 40px; aspect-ratio: 2; min-height: 25px', 40, 25),
+    ('width: 40px; aspect-ratio: 0', 40, 0),
+    ('width: 40px; aspect-ratio: auto', 40, 0),
+    ('width: 40px; padding: 5px; aspect-ratio: 2', 40, 20),
+    ('width: 40px; padding: 5px; box-sizing: border-box; aspect-ratio: 2', 30, 10),
+])
+def test_aspect_ratio(style, width, height):
+    page, = render_pages(f'''
+      <style>@page {{ size: 100px 300px }}</style>
+      <div style="{style}"></div>
+    ''')
+    html, = page.children
+    body, = html.children
+    div, = body.children
+    assert div.width == width
+    assert div.height == height
+
+
+@assert_no_logs
+@pytest.mark.parametrize(('overflow', 'height'), [('visible', 6), ('hidden', 1)])
+def test_aspect_ratio_content(overflow, height):
+    # The content can make the box taller, unless it can overflow.
+    page, = render_pages(f'''
+      <style>@page {{ size: 100px }}</style>
+      <div style="width: 4px; aspect-ratio: 4; font: 2px/1 weasyprint;
+                  overflow: {overflow}">a a a</div>
+    ''')
+    html, = page.children
+    body, = html.children
+    div, = body.children
+    assert div.width == 4
+    assert div.height == height
+
+
+@assert_no_logs
+def test_aspect_ratio_percentage():
+    # The height given by the ratio is definite for percentages.
+    page, = render_pages('''
+      <style>@page { size: 100px }</style>
+      <div style="width: 40px; aspect-ratio: 2"><div style="height: 50%"></div></div>
+    ''')
+    html, = page.children
+    body, = html.children
+    div, = body.children
+    child, = div.children
+    assert child.height == 10

@@ -594,3 +594,29 @@ def test_svg_no_size_min_width(css, width):
     row, = row_group.children
     td1, td2 = row.children
     assert td1.width == width
+
+
+@assert_no_logs
+@pytest.mark.parametrize(('style', 'width', 'height'), [
+    ('aspect-ratio: 2', 4, 2),
+    ('aspect-ratio: 1 / 2', 4, 8),
+    ('aspect-ratio: auto 2', 4, 4),
+    ('width: 40px; aspect-ratio: 2', 40, 20),
+    ('height: 10px; aspect-ratio: 2', 20, 10),
+    ('display: block; width: 100%; aspect-ratio: 4', 100, 25),
+])
+def test_image_aspect_ratio(style, width, height):
+    # pattern.png is 4×4.
+    page, = render_pages(f'''
+      <style>@page {{ size: 100px }} body {{ font-size: 0 }}</style>
+      <img src="pattern.png" style="{style}">
+    ''')
+    html, = page.children
+    body, = html.children
+    if 'block' in style:
+        img, = body.children
+    else:
+        line, = body.children
+        img, = line.children
+    assert img.width == width
+    assert img.height == height

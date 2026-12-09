@@ -2165,3 +2165,59 @@ def test_flex_float_gap():
     assert div1.width == div2.width == 6
     assert div1.position_x == 0
     assert div2.position_x == 7
+
+
+@assert_no_logs
+def test_flex_aspect_ratio_container():
+    page, = render_pages('''
+      <style>@page { size: 100px }</style>
+      <article style="display: flex; width: 40px; aspect-ratio: 2;
+                      align-items: center; font: 2px/1 weasyprint">
+        <div>a</div>
+      </article>
+    ''')
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    assert article.width == 40
+    assert article.height == 20
+    div, = article.children
+    assert div.position_y == 9
+
+
+@assert_no_logs
+def test_flex_aspect_ratio_column_item():
+    page, = render_pages('''
+      <style>@page { size: 100px }</style>
+      <article style="display: flex; flex-direction: column; width: 60px">
+        <div style="aspect-ratio: 3"></div>
+        <div style="height: 5px"></div>
+      </article>
+    ''')
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    div1, div2 = article.children
+    assert div1.width == 60
+    assert div1.height == 20
+    assert div2.position_y == 20
+    assert article.height == 25
+
+
+@assert_no_logs
+def test_flex_aspect_ratio_row_item():
+    # The ratio is applied to the width given by the flex container.
+    page, = render_pages('''
+      <style>@page { size: 100px }</style>
+      <article style="display: flex; width: 60px">
+        <div style="flex: 1; display: flex; aspect-ratio: 1"></div>
+        <div style="flex: 1; display: flex; aspect-ratio: 1"></div>
+      </article>
+    ''')
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    div1, div2 = article.children
+    assert div1.width == div2.width == 30
+    assert div1.height == div2.height == 30
+    assert article.height == 30

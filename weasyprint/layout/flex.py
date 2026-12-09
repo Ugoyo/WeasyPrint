@@ -8,6 +8,7 @@ from ..formatting_structure import boxes
 from . import percent
 from .absolute import AbsolutePlaceholder, absolute_layout
 from .preferred import max_content_width, min_content_width, min_max
+from .replaced import replaced_intrinsic_size
 from .table import find_in_flow_baseline, table_wrapper_width
 
 
@@ -87,6 +88,10 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
     percent.resolve_percentages(parent_box, containing_block)
     parent_box.remove_decoration(start=not is_start, end=False)
     block.block_level_width(parent_box, containing_block)
+    # The width of flex items is set by their flex container.
+    ratio_width = parent_box.width if box.width == 'auto' else box.width
+    if (ratio_height := percent.aspect_ratio_height(box, ratio_width)) is not None:
+        box.height = parent_box.height = ratio_height
     children = sorted(box.children, key=lambda item: item.style['order'])
     if skip_stack is not None:
         (skip, skip_stack), = skip_stack.items()
@@ -166,9 +171,7 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
             content_size = min_content_width(context, new_child, outer=False)
             transferred_size = None
             if isinstance(child, boxes.ReplacedBox):
-                image = child.replacement
-                _, intrinsic_height, intrinsic_ratio = image.get_intrinsic_size(
-                    child.style['image_resolution'], child.style['font_size'])
+                _, intrinsic_height, intrinsic_ratio = replaced_intrinsic_size(child)
                 if intrinsic_ratio and intrinsic_height:
                     transferred_size = intrinsic_height * intrinsic_ratio
                     content_size = max(
@@ -187,6 +190,7 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
             new_child.style['height'] = 'auto'
             new_child.style['min_height'] = Dimension(0, 'px')
             new_child.style['max_height'] = Dimension(inf, 'px')
+            new_child.style['aspect_ratio'] = ('auto', None)
             if new_child.style['width'] == 'auto':
                 new_child_width = max_content_width(context, new_child)
                 new_child.style['width'] = Dimension(new_child_width, 'px')
@@ -196,9 +200,7 @@ def flex_layout(context, box, bottom_space, skip_stack, containing_block, page_i
             content_size = new_child.height if new_child else 0
             transferred_size = None
             if isinstance(child, boxes.ReplacedBox):
-                image = child.replacement
-                intrinsic_width, _, intrinsic_ratio = image.get_intrinsic_size(
-                    child.style['image_resolution'], child.style['font_size'])
+                intrinsic_width, _, intrinsic_ratio = replaced_intrinsic_size(child)
                 if intrinsic_ratio and intrinsic_width:
                     transferred_size = intrinsic_width / intrinsic_ratio
                     content_size = max(

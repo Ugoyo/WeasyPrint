@@ -659,6 +659,17 @@ The ``min-content``, ``max-content`` and ``fit-content()`` sizing values are
 
 .. _CSS Box Sizing Module Level 3: https://www.w3.org/TR/css-sizing-3/
 
+CSS Box Sizing Module Level 4
++++++++++++++++++++++++++++++
+
+The `CSS Box Sizing Module Level 4`_ is a working draft adding "the ability to
+size elements according to a preferred aspect ratio".
+
+The ``aspect-ratio`` property is supported for block, flex and grid containers
+and for replaced elements. Other features of this module are **not** supported.
+
+.. _CSS Box Sizing Module Level 4: https://www.w3.org/TR/css-sizing-4/
+
 CSS Overflow Module Level 3
 +++++++++++++++++++++++++++
 

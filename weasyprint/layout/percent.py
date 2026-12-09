@@ -124,6 +124,32 @@ def resolve_radii_percentages(box):
             setattr(box, property_name, (rx, ry))
 
 
+def aspect_ratio_height(box, width=None):
+    """Return the content height given by ``aspect-ratio``, or ``None``.
+
+    The ratio is applied to non-replaced boxes whose height is ``auto`` and whose
+    width (``width`` if given, ``box.width`` otherwise) is known.
+
+    """
+    # See https://drafts.csswg.org/css-sizing-4/#aspect-ratio
+    _, ratio = box.style['aspect_ratio']
+    width = box.width if width is None else width
+    if not ratio or box.height != 'auto' or width == 'auto':
+        return
+    if isinstance(box, (boxes.ReplacedBox, boxes.TableBox, boxes.TableCellBox)):
+        return
+    horizontal = vertical = 0
+    if box.style['box_sizing'] in ('padding-box', 'border-box'):
+        horizontal += box.padding_left + box.padding_right
+        vertical += box.padding_top + box.padding_bottom
+    if box.style['box_sizing'] == 'border-box':
+        horizontal += box.border_left_width + box.border_right_width
+        vertical += box.border_top_width + box.border_bottom_width
+    height = max(0, (width + horizontal) / ratio - vertical)
+    min_height = 0 if box.min_height == 'auto' else box.min_height
+    return max(min_height, min(height, box.max_height))
+
+
 def adjust_box_sizing(box, axis):
     if box.style['box_sizing'] == 'border-box':
         if axis == 'width':

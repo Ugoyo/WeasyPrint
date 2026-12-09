@@ -564,6 +564,37 @@ def column_span(keyword):
 
 
 @property()
+def aspect_ratio(tokens):
+    """``aspect-ratio`` property validation."""
+    # See https://drafts.csswg.org/css-sizing-4/#aspect-ratio
+    auto = ratio = None
+    tokens = list(tokens)
+    while tokens:
+        if auto is None and get_keyword(tokens[0]) == 'auto':
+            auto = 'auto'
+            tokens.pop(0)
+        elif ratio is None and (numerator := get_number(tokens[0], negative=False)):
+            tokens.pop(0)
+            slash = tokens and tokens[0].type == 'literal' and tokens[0].value == '/'
+            if slash and len(tokens) >= 2:
+                if not (denominator := get_number(tokens[1], negative=False)):
+                    return
+                tokens = tokens[2:]
+            else:
+                denominator = Dimension(1, None)
+            if 0 in (numerator.value, denominator.value):
+                # Degenerate ratio, see https://drafts.csswg.org/css-values-4/#ratios.
+                ratio = 0
+            else:
+                ratio = numerator.value / denominator.value
+        else:
+            return
+    if ratio is None:
+        return None if auto is None else ('auto', None)
+    return (auto, ratio)
+
+
+@property()
 @single_keyword
 def box_sizing(keyword):
     """Validation for the ``box-sizing`` property from css3-ui"""

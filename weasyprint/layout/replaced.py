@@ -83,6 +83,27 @@ def _constraint_image_sizing(constraint_width, constraint_height,
         return constraint_width, constraint_width / intrinsic_ratio
 
 
+def replaced_intrinsic_size(box):
+    """Return the natural width, height and ratio of a replaced box.
+
+    The ratio given by ``aspect-ratio`` replaces the natural ratio, unless
+    ``aspect-ratio`` is ``auto <ratio>`` and the replaced element has a natural
+    ratio. When the ratio is replaced, only the natural width is kept (or the
+    natural height if there's no natural width), the other size is given by the
+    ratio.
+
+    """
+    # See https://drafts.csswg.org/css-sizing-4/#aspect-ratio
+    width, height, ratio = box.replacement.get_intrinsic_size(
+        box.style['image_resolution'], box.style['font_size'])
+    auto, specified_ratio = box.style['aspect_ratio']
+    if specified_ratio and not (auto and ratio):
+        ratio = specified_ratio
+        if width is not None:
+            height = None
+    return width, height, ratio
+
+
 def replacedbox_layout(box):
     # TODO: respect box-sizing ?
     object_fit = box.style['object_fit']
@@ -135,8 +156,7 @@ def replaced_box_width(box, containing_block):
     """Set the used width for replaced boxes."""
     from .block import block_level_width
 
-    width, height, ratio = box.replacement.get_intrinsic_size(
-        box.style['image_resolution'], box.style['font_size'])
+    width, height, ratio = replaced_intrinsic_size(box)
 
     # This algorithm simply follows the different points of the specification:
     # https://www.w3.org/TR/CSS21/visudet.html#inline-replaced-width
@@ -169,8 +189,7 @@ def replaced_box_width(box, containing_block):
 def replaced_box_height(box):
     """Compute and set the used height for replaced boxes."""
     # https://www.w3.org/TR/CSS21/visudet.html#inline-replaced-height
-    width, height, ratio = box.replacement.get_intrinsic_size(
-        box.style['image_resolution'], box.style['font_size'])
+    width, height, ratio = replaced_intrinsic_size(box)
 
     # Test 'auto' on the computed width, not the used width
     if box.height == box.width == 'auto':
