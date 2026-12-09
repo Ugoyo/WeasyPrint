@@ -266,6 +266,14 @@ def box_shadow(style, name, values):
     ) for x, y, blur, spread, color, inset in values)
 
 
+@register_computer('text-shadow')
+def text_shadow(style, name, values):
+    return tuple((
+        length(style, name, x), length(style, name, y), length(style, name, blur),
+        parse_color(color, style['color_scheme']),
+    ) for x, y, blur, color in values)
+
+
 @register_computer('background-position')
 @register_computer('object-position')
 def compute_position(style, name, values):

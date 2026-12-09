@@ -4,7 +4,7 @@ import pytest
 
 from weasyprint.text.ffi import pango
 
-from ..testing_utils import SANS_FONTS
+from ..testing_utils import SANS_FONTS, FakeHTML
 
 
 def test_text_overflow_clip(assert_pixels):
@@ -1393,3 +1393,67 @@ def test_bad_font_name(assert_pixels):
         }
       </style>
       abc''')
+
+
+def test_text_shadow(assert_pixels):
+    assert_pixels('''
+        _______
+        _BB____
+        _BBrr__
+        ___rr__
+        _______
+    ''', '''
+      <style>
+        @page { size: 7px 5px; margin: 1px }
+        body { color: blue; font: 2px/1 weasyprint; text-shadow: 2px 1px red }
+      </style>
+      <body>a
+    ''')
+
+
+def test_text_shadow_multiple(assert_pixels):
+    # The first shadow is drawn on top of the other ones.
+    assert_pixels('''
+        ________
+        _BB_____
+        _BBrr___
+        ___rrG__
+        ____GG__
+        ________
+    ''', '''
+      <style>
+        @page { size: 8px 6px; margin: 1px }
+        body {
+          color: blue; font: 2px/1 weasyprint;
+          text-shadow: 2px 1px red, 3px 2px lime }
+      </style>
+      <body>a
+    ''')
+
+
+def test_text_shadow_inherit(assert_pixels):
+    # The default color is currentcolor, inherited as a keyword.
+    assert_pixels('''
+        _______
+        _BB____
+        _BBBB__
+        ___BB__
+        _______
+    ''', '''
+      <style>
+        @page { size: 7px 5px; margin: 1px }
+        body { color: red; font: 2px/1 weasyprint; text-shadow: 2px 1px }
+        span { color: blue }
+      </style>
+      <body><span>a</span>
+    ''')
+
+
+def test_text_shadow_blur():
+    # The blur is drawn with layers of stroked text, lighter than the color.
+    pdf = FakeHTML(string='''
+      <p style="font: 20px weasyprint; text-shadow: 0 0 4px black">a</p>
+    ''').write_pdf()
+    assert pdf.count(b'\n1 Tr\n') == 1
+    for width in (2, 4, 6, 8):
+        assert f'\n{width} w\n'.encode() in pdf

@@ -265,6 +265,7 @@ INITIAL_VALUES = {
     # Text Decoration Module 3/4 (CR/WD): https://www.w3.org/TR/css-text-decor-4/
     'text_decoration_line': 'none',
     'text_decoration_color': 'currentcolor',
+    'text_shadow': (),
     'text_decoration_style': 'solid',
     'text_decoration_thickness': 'auto',
     'text_underline_offset': 'auto',
@@ -311,6 +312,7 @@ INHERITED = {
     'border_spacing',
     'caption_side',
     'color',
+    'text_shadow',
     'color_scheme',
     'direction',
     'empty_cells',

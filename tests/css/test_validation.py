@@ -1403,3 +1403,36 @@ def test_box_shadow(rule, value):
 ])
 def test_box_shadow_invalid(rule):
     assert_invalid(f'box-shadow: {rule}')
+
+
+@assert_no_logs
+@pytest.mark.parametrize(('rule', 'value'), [
+    ('none', ()),
+    ('1px 10px', (((1, 'px'), (10, 'px'), (0, 'px'), 'currentcolor'),)),
+    ('1px 10px 3mm', (((1, 'px'), (10, 'px'), (3, 'mm'), 'currentcolor'),)),
+    ('red 1px 10px', (((1, 'px'), (10, 'px'), (0, 'px'), 'red'),)),
+    ('1px 10px 2px red', (((1, 'px'), (10, 'px'), (2, 'px'), 'red'),)),
+    ('1px 10px, 2px 4px 1px #ff0000', (
+        ((1, 'px'), (10, 'px'), (0, 'px'), 'currentcolor'),
+        ((2, 'px'), (4, 'px'), (1, 'px'), 'red'))),
+])
+def test_text_shadow(rule, value):
+    result = get_value(f'text-shadow: {rule}')
+    for result_shadow, value_shadow in zip(result, value, strict=True):
+        assert result_shadow[:3] == value_shadow[:3]
+        assert parse_color(result_shadow[3]) == parse_color(value_shadow[3])
+
+
+@assert_no_logs
+@pytest.mark.parametrize('rule', [
+    '1px',
+    '1px 10px,',
+    '1px 10px 1px 1px',
+    '1px 10px -1px',
+    '1px red 10px',
+    'red 1px 1px blue',
+    '1px 1px inset',
+    '1px 0, none',
+])
+def test_text_shadow_invalid(rule):
+    assert_invalid(f'text-shadow: {rule}')

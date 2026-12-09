@@ -307,6 +307,39 @@ def border_style(keyword):
                        'inset', 'outset', 'groove', 'ridge', 'solid')
 
 
+@property()
+def text_shadow(tokens):
+    """``text-shadow`` property validation."""
+    # See https://drafts.csswg.org/css-text-decor-4/#text-shadow-property
+    if get_single_keyword(tokens) == 'none':
+        return ()
+    shadows = []
+    while tokens := list(tokens):
+        lengths = []
+        color = None
+        last_length = False
+        while tokens:
+            token = tokens.pop(0)
+            if token.type == 'literal' and token.value == ',' and tokens:
+                break
+            elif (length := get_length(token)) and not (lengths and not last_length):
+                lengths.append(length)
+                last_length = True
+            elif not color and parse_color(token):
+                color = token
+                last_length = False
+            else:
+                return
+        if not (2 <= len(lengths) <= 3):
+            return
+        x, y = lengths.pop(0), lengths.pop(0)
+        blur = lengths.pop(0) if lengths else ZERO_PIXELS
+        if blur.value < 0:
+            return
+        shadows.append((x, y, blur, color or 'currentcolor'))
+    return tuple(shadows)
+
+
 @property('box-shadow')
 def box_shadow(tokens):
     """`box-shadow` property validation."""

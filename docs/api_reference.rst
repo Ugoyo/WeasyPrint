@@ -786,8 +786,12 @@ The ``text-decoration-line``, ``text-decoration-style``,
 ``text-underline-offset`` properties are supported. The ``text-decoration``
 shorthand is also supported.
 
-The other properties (``text-underline-position``, ``text-emphasis-*``,
-``text-shadow``) are not supported.
+The ``text-shadow`` property is supported. As PDF can't blur vector shapes, the
+blur is approximated by stroked layers of text. Text decorations and emojis drawn
+as images have no shadow.
+
+The other properties (``text-underline-position``, ``text-emphasis-*``) are not
+supported.
 
 .. _CSS Text Decoration Module Level 3: https://www.w3.org/TR/css-text-decor-3/
 .. _CSS Text Decoration Module Level 4: https://www.w3.org/TR/css-text-decor-4/

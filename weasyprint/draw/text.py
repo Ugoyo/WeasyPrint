@@ -1,6 +1,7 @@
 """Draw text."""
 
 from io import BytesIO
+from math import ceil, pi, sqrt
 from xml.etree import ElementTree
 
 from PIL import Image
@@ -51,10 +52,17 @@ def draw_text(stream, textbox, offset_x, text_overflow, block_ellipsis):
             stream, textbox, offset_x, offset_y, thickness,
             text_decoration_color)
 
-    # Draw text.
+    # Draw text shadows, the first one on top.
     x, y = textbox.position_x, textbox.position_y + textbox.baseline
-    stream.set_color(textbox.style['color'])
     textbox.pango_layout.reactivate(textbox.style)
+    for tx, ty, blur, color in reversed(textbox.style['text_shadow']):
+        color = textbox.style['color'] if color == 'currentcolor' else color
+        draw_text_shadow(
+            stream, textbox, text_overflow, block_ellipsis, x + tx.value,
+            y + ty.value, blur.value, color)
+
+    # Draw text.
+    stream.set_color(textbox.style['color'])
     stream.begin_text()
     emojis = draw_first_line(
         stream, textbox, text_overflow, block_ellipsis, Matrix(d=-1, e=x, f=y))
@@ -70,6 +78,51 @@ def draw_text(stream, textbox, offset_x, text_overflow, block_ellipsis):
         draw_text_decoration(
             stream, textbox, offset_x, offset_y, thickness, text_decoration_color)
     textbox.pango_layout.deactivate()
+
+
+def draw_text_shadow(stream, textbox, text_overflow, block_ellipsis, x, y, blur,
+                     color):
+    """Draw the shadow of the given ``textbox`` at ``x``, ``y``.
+
+    PDF can't blur vector shapes. Instead of drawing a raster image, the blur is
+    approximated by the filled glyphs and layers of glyphs stroked with lines of
+    increasing width, whose opacities add up inside the glyphs and decrease
+    linearly to transparent at the blur radius.
+
+    """
+    if color.alpha == 0:
+        return
+    # Shadows of characters drawn as images (emojis) are not drawn.
+    text = textbox.pango_layout.text
+    layers = min(8, max(1, ceil(blur))) if blur else 0
+    alpha = color.alpha
+    if blur:
+        # A blur spreads the ink of thin glyph strokes: the darkest point of the
+        # shadow is lighter when the blur is large compared to the strokes, whose
+        # thickness is about a tenth of the font size. The blur radius is twice
+        # the standard deviation of the Gaussian blur.
+        thickness = textbox.style['font_size'] / 10
+        alpha *= min(1, thickness / (blur / 2 * sqrt(2 * pi)))
+    layer_color = color.to(color.space)
+    layer_color.alpha = 1 - (1 - alpha) ** (1 / (layers + 1))
+    with stream.artifact(), stream.stacked():
+        stream.set_color(layer_color)
+        stream.set_color(layer_color, stroke=True)
+        stream.set_line_join(1)
+        for layer in range(layers + 1):
+            if layer == 1:
+                stream.set_text_rendering(1)  # Stroke text.
+            if layer:
+                # Each stroke covers half its width outside the glyphs.
+                stream.set_line_width(2 * blur * layer / layers)
+            stream.begin_text()
+            draw_first_line(
+                stream, textbox, text_overflow, block_ellipsis,
+                Matrix(d=-1, e=x, f=y))
+            stream.end_text()
+            if textbox.pango_layout.text != text:
+                # Drawing the line has changed the text to add an ellipsis.
+                textbox.pango_layout.set_text(text)
 
 
 def draw_emojis(stream, style, x, y, emojis):
